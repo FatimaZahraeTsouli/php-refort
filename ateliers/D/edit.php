@@ -2,6 +2,8 @@
 Récupère ce vélo avec une requête préparée et fetch().
 Remplis les 3 champs avec ses valeurs. N’écris pas d’attribut action dans le formulaire : l’id reste ainsi dans l’adresse à l’envoi.
 Si aucun vélo n’a cet id, affiche « Vélo introuvable » à la place du formulaire. -->
+<!-- À l’envoi, modifie le vélo avec UPDATE velos SET … WHERE id = :id. -->
+<!-- Redirige vers liste.php. -->
 
 <?php
 $dsn = 'mysql:host=127.0.0.1;port=3306;dbname=velo_nador;charset=utf8mb4';
@@ -21,11 +23,24 @@ try {
     exit('Connexion à la base de données impossible.');
 }
 $id = filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT);
+
 $velo = false;
-if($id && $id > 0){
-    $stmt = $pdo -> prepare("SELECT * FROM velos WHERE id = ?");
+if ($id && $id > 0) {
+    $stmt = $pdo->prepare("SELECT * FROM velos WHERE id = ?");
     $stmt->execute([$id]);
     $velo = $stmt->fetch();
+}
+
+if ($velo && $_SERVER["REQUEST_METHOD"] === "POST") {
+    $newprice = $_POST["price"] ?? '';
+
+    if (is_numeric($newprice) && $newprice > 0) {
+        $stmt = $pdo->prepare("UPDATE velos SET prix_jour = :price WHERE id = :id");
+        $stmt->execute([':price' => $newprice, ':id' => $id]);
+
+        header("Location: edit.php?id=" . $id);
+        exit;
+    }
 }
 ?>
 
